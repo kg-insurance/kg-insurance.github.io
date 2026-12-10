@@ -662,6 +662,16 @@
       input,select,textarea{font-size:16px!important}
     }
     </style>
+
+    <style id="kg-edges">
+    /* phone edges: the area behind the status bar, the notch and the home bar is always brand navy */
+    html{background:#1a206d!important}
+    body.kg-locked{background:#1a206d!important}
+    #kgAuth{bottom:auto!important;height:100vh;height:100lvh;min-height:-webkit-fill-available}
+    #kgAuth .kga-bg{bottom:auto;height:100lvh}
+    .hero-bar{background-color:#1a206d!important}
+    .kg-kpis .kpi-card > div:nth-child(2){white-space:nowrap!important}
+    </style>
 </head>
 <body class="kg-locked min-h-full flex flex-col text-slate-800 dark:text-slate-100 bg-vivid antialiased selection:bg-amber-500 selection:text-slate-950">
     <!-- ===== KG Auth: login / sign-up / forgot password (Arabic + English) ===== -->
@@ -5567,6 +5577,23 @@
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
   matchMedia('(max-width:1023px)').addEventListener('change', close);
+})();
+</script>
+
+<script>
+/* ===== keep each KPI amount on one line: shrink the text until it fits its cell ===== */
+(function(){
+  function fit(){
+    document.querySelectorAll('.kg-kpis .kpi-card > div:nth-child(2)').forEach(el => {
+      el.style.removeProperty('font-size');
+      let s = parseFloat(getComputedStyle(el).fontSize), n = 0;
+      while (el.scrollWidth > el.clientWidth + 1 && s > 11 && n++ < 30) { s -= 0.5; el.style.setProperty('font-size', s + 'px', 'important'); }
+    });
+  }
+  const o = window.updateOverallKPIs;
+  if (typeof o === 'function') { window.updateOverallKPIs = function(){ const r = o.apply(this, arguments); try { requestAnimationFrame(fit); } catch(e){} return r; }; try { updateOverallKPIs = window.updateOverallKPIs; } catch(e){} }
+  let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(fit, 150); });
+  document.fonts && document.fonts.ready.then(fit);
 })();
 </script>
 </body>
