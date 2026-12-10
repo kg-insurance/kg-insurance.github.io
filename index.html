@@ -672,6 +672,23 @@
     .hero-bar{background-color:#1a206d!important}
     .kg-kpis .kpi-card > div:nth-child(2){white-space:nowrap!important}
     </style>
+
+    <style id="kg-safe">
+    /* a solid navy strip behind the iPhone status bar, so nothing scrolls under it and no haze appears */
+    body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:#1a206d;z-index:2147483000;pointer-events:none}
+    /* drawers and pop-ups start below the status bar, so their title and close button are always reachable */
+    #notifDrawer{padding-top:env(safe-area-inset-top,0px)!important;padding-bottom:env(safe-area-inset-bottom,0px)!important;background-clip:padding-box}
+    #notifDrawer > div:first-child{position:sticky;top:0;z-index:2}
+    #policyModal,#companyModal,#endorsementModal,#attachModal,#kgUsersModal{padding-top:calc(env(safe-area-inset-top,0px) + 10px)!important;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 10px)!important;align-items:flex-start!important}
+    #policyModal > div,#companyModal > div,#endorsementModal > div,#attachModal > div,#kgUsersModal > div{max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 20px)!important;margin-block:0!important}
+    #mainSidebar{padding-top:calc(env(safe-area-inset-top,0px) + 12px)!important}
+    @media(max-width:640px){
+      #policyModal,#companyModal,#endorsementModal,#attachModal,#kgUsersModal{padding-inline:6px!important}
+      #policyModal button[onclick*="close"],#companyModal button[onclick*="close"],#endorsementModal button[onclick*="close"],#attachModal button[onclick*="close"],#notifDrawer button[onclick*="toggleNotificationDrawer"]{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+    }
+    .kgx-drawer-scrim{display:none;position:fixed;inset:0;z-index:45;background:rgba(8,12,40,.4)}
+    .kgx-drawer-scrim.on{display:block}
+    </style>
 </head>
 <body class="kg-locked min-h-full flex flex-col text-slate-800 dark:text-slate-100 bg-vivid antialiased selection:bg-amber-500 selection:text-slate-950">
     <!-- ===== KG Auth: login / sign-up / forgot password (Arabic + English) ===== -->
@@ -5594,6 +5611,28 @@
   if (typeof o === 'function') { window.updateOverallKPIs = function(){ const r = o.apply(this, arguments); try { requestAnimationFrame(fit); } catch(e){} return r; }; try { updateOverallKPIs = window.updateOverallKPIs; } catch(e){} }
   let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(fit, 150); });
   document.fonts && document.fonts.ready.then(fit);
+})();
+</script>
+
+<div class="kgx-drawer-scrim" id="kgxDrawerScrim"></div>
+<script>
+/* ===== closing things on a phone: tap outside the alerts drawer, or press Esc to close the top pop-up ===== */
+(function(){
+  const scrim = document.getElementById('kgxDrawerScrim');
+  const orig = window.toggleNotificationDrawer;
+  if (typeof orig === 'function') {
+    window.toggleNotificationDrawer = function(){ const r = orig.apply(this, arguments); try { scrim.classList.toggle('on', !!isNotifDrawerOpen); } catch(e){} return r; };
+    try { toggleNotificationDrawer = window.toggleNotificationDrawer; } catch(e){}
+  }
+  scrim.addEventListener('click', () => { try { if (isNotifDrawerOpen) toggleNotificationDrawer(); } catch(e){} });
+  const open = id => { const el = document.getElementById(id); return el && !el.classList.contains('hidden'); };
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if (open('attachModal')) closeAttachMgr();
+    else if (open('endorsementModal')) closeEndorsementModal();
+    else if (open('companyModal')) closeCompanyModal();
+    else if (open('policyModal')) closePolicyModal();
+  });
 })();
 </script>
 </body>
