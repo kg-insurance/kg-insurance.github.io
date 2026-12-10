@@ -622,6 +622,45 @@
     }
     @media (display-mode: standalone){ .kgx-install{display:none!important} }
     </style>
+
+    <style id="kg-mobile">
+    /* phones and small tablets: full-width content, sidebar becomes a slide-in drawer */
+    html,body{max-width:100%;overflow-x:clip}
+    .kgx-scrim{display:none}
+    @media(max-width:1023px){
+      #kgxWork{display:block!important;padding-inline:12px!important;padding-top:12px!important}
+      #kgxWork > main{width:100%!important;max-width:100%!important}
+      #mainSidebar{position:fixed!important;top:0!important;bottom:0!important;inset-inline-start:0!important;z-index:70!important;
+        width:min(88vw,360px)!important;max-height:none!important;opacity:1!important;overflow-y:auto!important;margin:0!important;
+        background:var(--bg)!important;padding:max(14px,env(safe-area-inset-top)) 12px max(14px,env(safe-area-inset-bottom))!important;
+        box-shadow:0 0 40px rgba(8,12,40,.35);transform:translateX(105%);transition:transform .25s ease;visibility:hidden}
+      [dir=ltr] #mainSidebar{transform:translateX(-105%)}
+      body.kgx-side-open #mainSidebar{transform:none!important;visibility:visible}
+      body.kgx-side-open .kgx-scrim{display:block;position:fixed;inset:0;z-index:65;background:rgba(8,12,40,.45)}
+      body.kgx-side-open{overflow:hidden}
+      .hero-bar > div{padding-inline:12px!important}
+      #curBar > div{padding-inline:12px!important;font-size:12px!important}
+      #curBar #yearBtns,#curBar #curBtns{flex-wrap:wrap}
+      main .grid{grid-template-columns:minmax(0,1fr)!important}
+      main .grid.grid-cols-2,#fleetDashboardGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+      .kg-kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+      main .overflow-x-auto,main [id$="TableContainer"],#anaInsurerTable,#anaMatrix,#anaRateTable{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+      main canvas{max-width:100%!important}
+      #view-company-detail > div:first-child{flex-direction:column;align-items:stretch}
+      #view-company-detail > div:first-child > div:last-child{flex-wrap:wrap}
+      #notifDrawer{width:min(92vw,400px)!important}
+      .fixed > div.max-w-4xl,.fixed > div[class*="max-w-"]{max-width:100%!important}
+      #policyModal,#companyModal,#endorsementModal,#attachModal{padding:8px!important}
+      .kgx-run{padding:14px!important}
+      .kgx-run-track{margin-inline:18px!important}
+      .kgx-next{grid-template-columns:minmax(0,1fr)!important}
+    }
+    @media(max-width:640px){
+      .kg-kpis .kpi-card > div:nth-child(2){font-size:20px!important;overflow-wrap:anywhere}
+      .kg-kpis .kpi-burgundy > div:nth-child(2){font-size:26px!important}
+      input,select,textarea{font-size:16px!important}
+    }
+    </style>
 </head>
 <body class="kg-locked min-h-full flex flex-col text-slate-800 dark:text-slate-100 bg-vivid antialiased selection:bg-amber-500 selection:text-slate-950">
     <!-- ===== KG Auth: login / sign-up / forgot password (Arabic + English) ===== -->
@@ -881,7 +920,7 @@
     </div>
 
     <!-- Main Workspace Container -->
-    <div class="flex-1 max-w-[1700px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 flex gap-5 relative items-start">
+    <div id="kgxWork" class="flex-1 max-w-[1700px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 flex gap-5 relative items-start">
 
         <!-- COLLAPSIBLE SIDEBAR: List of Companies & Main Navigation -->
         <aside id="mainSidebar" class="sidebar-collapse w-80 shrink-0 space-y-4 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto custom-scrollbar">
@@ -5505,6 +5544,28 @@
     setTimeout(() => box.classList.add('on'), 1500);
     document.getElementById('kgxIosX').addEventListener('click', () => { box.classList.remove('on'); try { localStorage.setItem('kg_ios_hint', '1'); } catch (e) {} });
   }
+})();
+</script>
+
+<div class="kgx-scrim" id="kgxScrim"></div>
+<script>
+/* ===== mobile: hamburger opens the sidebar as a drawer; choosing an item closes it ===== */
+(function(){
+  const small = () => matchMedia('(max-width:1023px)').matches;
+  const orig = window.toggleMainSidebar;
+  window.toggleMainSidebar = function(){
+    if (small()) { document.body.classList.toggle('kgx-side-open'); return; }
+    return orig && orig.apply(this, arguments);
+  };
+  try { toggleMainSidebar = window.toggleMainSidebar; } catch (e) {}
+  const close = () => document.body.classList.remove('kgx-side-open');
+  document.getElementById('kgxScrim').addEventListener('click', close);
+  document.addEventListener('click', e => {
+    if (!small()) return;
+    if (e.target.closest('#mainSidebar .side-company-btn, #mainSidebar .main-tab-btn')) setTimeout(close, 60);
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  matchMedia('(max-width:1023px)').addEventListener('change', close);
 })();
 </script>
 </body>
