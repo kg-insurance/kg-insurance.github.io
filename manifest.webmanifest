@@ -1,0 +1,19 @@
+{
+  "name": "KG Insurance — مجموعة القصراوي",
+  "short_name": "KG Insurance",
+  "description": "نظام إدارة وثائق التأمين لمجموعة القصراوي",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "id": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#1a206d",
+  "theme_color": "#1a206d",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

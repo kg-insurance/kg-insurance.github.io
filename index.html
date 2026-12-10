@@ -2,7 +2,15 @@
 <html lang="ar" dir="rtl" class="h-full">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#1a206d">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="KG Insurance">
     <title>مجموعة القصراوي - نظام إدارة وثائق التأمين v7.0</title>
     <!-- Tailwind CSS -->
     <script>
@@ -590,6 +598,30 @@
     @media(max-width:640px){.kgx-run{padding:16px}.kgx-run-head h2{font-size:20px}.kgx-tick:nth-child(even){display:none}}
     @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
     </style>
+
+    <style id="kg-pwa">
+    /* installed app: respect phone notches, compact header on small screens */
+    .hero-bar{padding-top:env(safe-area-inset-top)}
+    #kgAuth .kga-wrap{padding-top:max(32px,env(safe-area-inset-top));padding-bottom:max(32px,env(safe-area-inset-bottom))}
+    body{padding-bottom:env(safe-area-inset-bottom)}
+    .kgx-install{display:none;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:#fff;color:#1a206d;font:700 12px 'IBM Plex Sans Arabic',sans-serif;cursor:pointer;white-space:nowrap}
+    .kgx-install.on{display:inline-flex}
+    .kgx-install svg{width:15px;height:15px}
+    .kgx-ios{position:fixed;inset-inline:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:10001;background:#fff;color:#0e1238;border-radius:16px;padding:14px 16px 14px 44px;box-shadow:0 18px 40px -12px rgba(0,0,0,.45);font:500 14px/1.6 'IBM Plex Sans Arabic',sans-serif;display:none}
+    .kgx-ios.on{display:block}
+    .kgx-ios b{font-weight:700}
+    .kgx-ios button{position:absolute;top:8px;left:8px;width:30px;height:30px;border:0;border-radius:8px;background:#eef1ff;color:#1a206d;font-size:18px;cursor:pointer}
+    @media(max-width:640px){
+      .hero-bar .h-16{height:auto!important;min-height:56px;flex-wrap:wrap;padding-block:8px;row-gap:8px}
+      .hero-bar .h-16 > div:last-child{width:100%;justify-content:flex-start;overflow-x:auto;scrollbar-width:none}
+      .hero-bar .h-16 > div:last-child::-webkit-scrollbar{display:none}
+      #txt-app-title{font-size:15px!important}
+      .kg-kpis .kpi-card{padding:14px!important}
+      #view-dashboard .grid,main .grid{min-width:0}
+      main table{font-size:12px}
+    }
+    @media (display-mode: standalone){ .kgx-install{display:none!important} }
+    </style>
 </head>
 <body class="kg-locked min-h-full flex flex-col text-slate-800 dark:text-slate-100 bg-vivid antialiased selection:bg-amber-500 selection:text-slate-950">
     <!-- ===== KG Auth: login / sign-up / forgot password (Arabic + English) ===== -->
@@ -782,6 +814,7 @@
                 <!-- Top Control Buttons -->
                 <div class="flex items-center gap-2 shrink-0">
                     
+                    <button type="button" id="kgxInstall" class="kgx-install" aria-label="Install app"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span id="kgxInstallTxt">تثبيت التطبيق</span></button>
                     <!-- Language Switcher Button -->
                     <button onclick="toggleLanguage()" title="Switch Language / تغيير اللغة" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/5 hover:bg-amber-400/20 text-amber-100 border border-amber-400/40 text-xs font-black transition">
                         <i class="fa-solid fa-language text-sm"></i>
@@ -5442,6 +5475,36 @@
       else if (typeof isNotifDrawerOpen !== 'undefined' && isNotifDrawerOpen) toggleNotificationDrawer();
     }
   });
+})();
+</script>
+
+<div class="kgx-ios" id="kgxIos" role="dialog" aria-live="polite"><button type="button" aria-label="إغلاق" id="kgxIosX">×</button><span id="kgxIosTxt"></span></div>
+<script>
+/* ===== PWA: offline shell, install button, iPhone hint ===== */
+(function(){
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  }
+  const en = () => (typeof currentLang !== 'undefined' && currentLang === 'en');
+  const btn = document.getElementById('kgxInstall'), txt = document.getElementById('kgxInstallTxt');
+  const label = () => { if (txt) txt.textContent = en() ? 'Install app' : 'تثبيت التطبيق'; };
+  let deferred = null;
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; label(); btn && btn.classList.add('on'); });
+  btn && btn.addEventListener('click', async () => { if (!deferred) return; deferred.prompt(); try { await deferred.userChoice; } catch (e) {} deferred = null; btn.classList.remove('on'); });
+  window.addEventListener('appinstalled', () => { btn && btn.classList.remove('on'); });
+  document.addEventListener('click', e => { if (e.target.closest('[onclick*="toggleLanguage"]')) setTimeout(label, 50); });
+  /* iPhone / iPad Safari has no install prompt: show the two steps once */
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const standalone = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  let seen = false; try { seen = localStorage.getItem('kg_ios_hint') === '1'; } catch (e) {}
+  if (ios && !standalone && !seen) {
+    const box = document.getElementById('kgxIos');
+    document.getElementById('kgxIosTxt').innerHTML = en()
+      ? 'Add <b>KG Insurance</b> to your Home Screen: tap <b>Share</b> &#x2191; at the bottom of Safari, then <b>Add to Home Screen</b>.'
+      : 'لإضافة <b>KG Insurance</b> كتطبيق: اضغط زر <b>المشاركة</b> &#x2191; أسفل Safari، ثم اختر <b>إضافة إلى الشاشة الرئيسية</b>.';
+    setTimeout(() => box.classList.add('on'), 1500);
+    document.getElementById('kgxIosX').addEventListener('click', () => { box.classList.remove('on'); try { localStorage.setItem('kg_ios_hint', '1'); } catch (e) {} });
+  }
 })();
 </script>
 </body>
