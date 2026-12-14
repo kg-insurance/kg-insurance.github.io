@@ -4460,18 +4460,23 @@
                 } else {
                     const cars = (p.cars && p.cars.length) ? p.cars : [{}];
                     const active = cars.filter(c => c.status !== 'Sold');
-                    const hasOwn = active.some(c => c.sumInsured || c.premium);
+                    // sum insured and premium are allocated to cars independently:
+                    // a car's own figure is used when cars carry one; otherwise the policy total is shared out
+                    // (premium in proportion to each car's sum insured when known, else equally) so the rows always add up to the policy.
+                    const ownAmt = active.some(c => Number(c.sumInsured) > 0);
+                    const ownPrem = active.some(c => Number(c.premium) > 0);
+                    const share = (total, weights) => {
+                        const W = weights.reduce((s, w) => s + w, 0), n = weights.length;
+                        const out = weights.map(w => Math.round((W > 0 ? total * w / W : total / n) * 100) / 100);
+                        if (n) out[0] = Math.round((total - out.slice(1).reduce((s, v) => s + v, 0)) * 100) / 100;
+                        return out;
+                    };
+                    const amts = ownAmt ? active.map(c => Number(c.sumInsured) || 0) : share(Number(p.sumInsured) || 0, active.map(() => 1));
+                    const prems = ownPrem ? active.map(c => Number(c.premium) || 0) : share(Number(p.premium) || 0, ownAmt ? amts : active.map(() => 1));
                     cars.forEach((c, i) => {
                         const sold = c.status === 'Sold';
                         let amt = 0, prem = 0;
-                        if (!sold) {
-                            if (hasOwn) { amt = c.sumInsured || 0; prem = c.premium || 0; }
-                            else {
-                                const n = Math.max(active.length, 1), idx = active.indexOf(c);
-                                amt = Math.round((p.sumInsured / n) * 100) / 100; prem = Math.round((p.premium / n) * 100) / 100;
-                                if (idx === 0) { amt = Math.round((p.sumInsured - amt * (n - 1)) * 100) / 100; prem = Math.round((p.premium - prem * (n - 1)) * 100) / 100; }
-                            }
-                        }
+                        if (!sold) { const ai = active.indexOf(c); amt = amts[ai] || 0; prem = prems[ai] || 0; }
                         rows.push(Object.assign({}, base, {
                             carbrand: c.brand || '', carmodel: c.model || '', modelyear: c.year || '', chassisno: c.chassisNo || '',
                             amountofinsuring: r2(amt * k), totalinstallements: r2(prem * k), insurancerate: amt > 0 ? prem / amt : '',
