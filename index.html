@@ -1354,7 +1354,7 @@
 
                         <!-- SubCategory FIELD: STRICTLY FOR ASSETS ONLY -->
                         <div id="subCategoryGroup">
-                            <label class="block text-xs font-bold mb-1" id="lbl-form-subcategory">نوع الحريق (المبنى / الموقع) *</label>
+                            <label class="block text-xs font-bold mb-1" id="lbl-form-subcategory">نوع الحريق (المبنى / الموقع) <span class="text-slate-400 font-normal">(اختياري)</span></label>
                             <select id="formSubCategory" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl p-2.5 text-xs font-bold focus:ring-amber-500">
                                 <!-- filled from SUBCATS -->
                             </select>
@@ -1923,11 +1923,16 @@
         ];
         const escHtml = v => String(v === undefined || v === null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
         function catLabel(key) { const c = CATEGORIES.find(x => x.key === key); return c ? (currentLang === 'en' ? c.en : c.ar) : (key || ''); }
+        function fireTypeBadge(p) {
+            if (p.subCategory) return ' · ' + subCatLabel(p.subCategory);
+            const ts = [...new Set((p.locations || []).map(l => l.type).filter(Boolean))].map(subCatLabel);
+            return ts.length ? ' · ' + ts.slice(0, 2).join(' + ') + (ts.length > 2 ? ' +' + (ts.length - 2) : '') : '';
+        }
         function subCatLabel(val) { const c = SUBCATS.find(x => x[0] === val); return c ? (currentLang === 'en' ? c[2] : c[1]) : (val || ''); }
         function populateCategoryOptions() {
             const cs = document.getElementById('formCategory'), ss = document.getElementById('formSubCategory');
             if (cs) { const cur = cs.value; cs.innerHTML = CATEGORIES.map(c => `<option value="${c.key}">${c.ar}${c.key === 'Assets' ? ' (المبانى والمخازن والمعارض...)' : ''}</option>`).join(''); if (cur) cs.value = cur; }
-            if (ss) { const cur = ss.value; ss.innerHTML = SUBCATS.map(c => `<option value="${c[0]}">${c[1]}</option>`).join(''); if (cur) ss.value = cur; }
+            if (ss) { const cur = ss.value; ss.innerHTML = `<option value="">${currentLang === 'en' ? '— Optional / several sites —' : '— اختياري / أكتر من موقع —'}</option>` + SUBCATS.map(c => `<option value="${c[0]}">${currentLang === 'en' ? c[2] : c[1]}</option>`).join(''); if (cur) ss.value = cur; }
         }
         function renderCategoryTabs() {
             const box = document.getElementById('categoryTabsDynamic'); if (!box) return;
@@ -2024,7 +2029,7 @@
             '5. متابعة النسخ ورسائل التنبيه وحالة السداد': '5. Copies Tracking, Alerts & Payment Status',
             '6. تاريخ الاستلام والسداد والملاحظات': '6. Receipt / Payment Dates & Notes',
             '7. مرفقات الوثيقة (Scan) — PDF أو صور': '7. Policy Attachments (Scan) — PDF or images',
-            'نوع التخصص / الوثيقة *': 'Insurance Type *', 'نوع الحريق (المبنى / الموقع) *': 'Fire Type (building / site) *',
+            'نوع التخصص / الوثيقة *': 'Insurance Type *', 'نوع الحريق (المبنى / الموقع)': 'Fire Type (building / site)', 'نوع الحريق (المبنى / الموقع) *': 'Fire Type (building / site) *',
             'شركة التأمين *': 'Insurer *', '— اختر شركة التأمين —': '— Select insurer —', 'رقم الوثيقة *': 'Policy Number *',
             'موضوع التأمين / البيان': 'Subject / Statement', '(اختياري)': '(optional)', 'اختياري': 'optional',
             'اختياري — مثال: معرض المقر الرئيسي': 'Optional — e.g. Head office showroom',
@@ -3568,7 +3573,7 @@
                         <td class="p-3">${p.insurer}</td>
                         <td class="p-3 font-semibold">
                             ${p.subject ? `<div>${escHtml(p.subject)}</div>` : ''}
-                            <span class="inline-flex items-center gap-1 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-amber-200 border border-amber-500/30 rounded-md px-1.5 py-0.5 text-[10px] font-bold">${catLabel(p.category)}${p.category === 'Assets' && p.subCategory ? ' · ' + subCatLabel(p.subCategory) : ''}</span>
+                            <span class="inline-flex items-center gap-1 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-amber-200 border border-amber-500/30 rounded-md px-1.5 py-0.5 text-[10px] font-bold">${catLabel(p.category)}${p.category === 'Assets' ? fireTypeBadge(p) : ''}</span>
                             ${carsSummaryHtml(p)}
                             ${breakdownSummaryHtml(p)}
                             ${allocChipsHtml(p)}
