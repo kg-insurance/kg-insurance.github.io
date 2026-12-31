@@ -11,7 +11,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="KG Insurance">
-    <title>مجموعة القصراوي - نظام إدارة وثائق التأمين v7.2</title>
+    <title>مجموعة القصراوي - نظام إدارة وثائق التأمين v7.3</title>
     <!-- Tailwind CSS -->
     <script>
     /* hide Tailwind's "not for production" notice — it is informational only */
@@ -896,7 +896,7 @@
                         <div>
                             <div class="flex items-center gap-2">
                                 <h1 class="font-black text-base md:text-lg leading-tight text-white" id="txt-app-title">مجموعة القصراوي</h1>
-                                <span class="bg-yellow-300 text-slate-900 text-[10px] px-2 py-0.5 rounded font-black">v7.2</span>
+                                <span class="bg-yellow-300 text-slate-900 text-[10px] px-2 py-0.5 rounded font-black">v7.3</span>
                             </div>
                             <p class="text-[11px] text-white/70 hidden sm:block" id="txt-app-subtitle">إدارة وثائق التأمين المتقدمة مع التحليل والدعم ثنائي اللغة</p>
                         </div>
@@ -1803,9 +1803,10 @@
             dashCur = c; try { localStorage.setItem('kasrawy_dash_cur', c); } catch (e) { }
             renderCurrentView();
         }
-        /* ===== policy year view: every year is shown on its own (year of the issue date) ===== */
+        /* ===== policy year view: every year is shown on its own (year of the issue date; 31/12 counts as the next year) ===== */
         const YEAR_KEY = 'kg_view_year';
-        const policyYear = p => { const d = p.issueDate || p.expiryDate || ''; const m = /^(\d{4})/.exec(d); return m ? m[1] : ''; };
+        /* a policy issued on 31/12 runs into the next year, so it is counted under the next year */
+        const policyYear = p => { const d = p.issueDate || p.expiryDate || ''; const m = /^(\d{4})(-12-31)?/.exec(d); return m ? (p.issueDate && m[2] ? String(+m[1] + 1) : m[1]) : ''; };
         let viewYear = (() => { try { return localStorage.getItem(YEAR_KEY) || ''; } catch (e) { return ''; } })();
         function availableYears() {
             const ys = new Set((db.policies || []).map(policyYear).filter(Boolean));
@@ -3476,11 +3477,19 @@
         /* ===== list filters: issue date, expiry date, insurer + sorting (kept per viewer) ===== */
         const LIST_FILTER_KEY = 'kg_list_filter_v1';
         let listFilter = (() => { try { return Object.assign({ insurer: '', issueFrom: '', issueTo: '', expFrom: '', expTo: '', sort: '' }, JSON.parse(localStorage.getItem(LIST_FILTER_KEY) || '{}')); } catch (e) { return { insurer: '', issueFrom: '', issueTo: '', expFrom: '', expTo: '', sort: '' }; } })();
+        ['issueFrom', 'issueTo', 'expFrom', 'expTo'].forEach(k => { if (listFilter[k] && !/^(19|20|21)\d\d-\d\d-\d\d$/.test(listFilter[k])) listFilter[k] = ''; });
         const listFilterActive = () => !!(listFilter.insurer || listFilter.issueFrom || listFilter.issueTo || listFilter.expFrom || listFilter.expTo || listFilter.sort);
         function setListFilter(key, val) {
             listFilter[key] = val;
             try { localStorage.setItem(LIST_FILTER_KEY, JSON.stringify(listFilter)); } catch (e) { }
             renderCurrentView();
+        }
+        /* the date box reports a value while the year is still being typed (0002, 0020 ...): wait for a real year */
+        function onListDateInput(k, el) {
+            const v = el.value || '';
+            if (v && !/^(19|20|21)\d\d-\d\d-\d\d$/.test(v)) return;
+            if ((listFilter[k] || '') === v) return;
+            setListFilter(k, v);
         }
         function clearListFilter() { listFilter = { insurer: '', issueFrom: '', issueTo: '', expFrom: '', expTo: '', sort: '' }; try { localStorage.removeItem(LIST_FILTER_KEY); } catch (e) { } renderCurrentView(); }
         function applyListFilter(list) {
@@ -3507,7 +3516,7 @@
             if (f.insurer && !insurers.includes(f.insurer)) insurers.unshift(f.insurer);
             const inp = 'bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1.5 text-[11px] font-bold';
             const lbl = 'block text-[10px] font-black text-slate-500 dark:text-slate-400 mb-1';
-            const dateIn = (k) => `<input type="date" value="${escHtml(f[k])}" onchange="setListFilter('${k}', this.value)" class="${inp} w-[8.6rem]">`;
+            const dateIn = (k) => `<input type="date" value="${escHtml(f[k])}" min="1990-01-01" max="2100-12-31" onchange="onListDateInput('${k}', this)" onblur="onListDateInput('${k}', this)" onkeydown="if(event.key==='Enter'){event.preventDefault();onListDateInput('${k}', this)}" class="${inp} w-[8.6rem]">`;
             const opt = (v, t) => `<option value="${v}" ${f.sort === v ? 'selected' : ''}>${t}</option>`;
             return `
                 <div class="kg-filterbar p-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 flex flex-wrap items-end gap-3 text-slate-700 dark:text-slate-200">
@@ -3709,7 +3718,7 @@
         /* ===== fire policy breakdown ===== */
         const BREAKDOWN_ITEMS = [
             ['buildings', 'مباني', 'Buildings'], ['decor', 'ديكورات وتجهيزات', 'Decorations & Fit-outs'], ['electrical', 'أجهزة كهربائية', 'Electrical Appliances'],
-            ['machinery', 'آلات أو معدات', 'Machinery & Equipment'], ['mbreakdown', 'عطل آلات', 'Machinery Breakdown'], ['furniture', 'أثاث مكتبي', 'Office Furniture'],
+            ['machinery', 'آلات أو معدات', 'Machinery & Equipment'], ['mbreakdown', 'عطل آلات', 'Machinery Breakdown'], ['bi', 'توقف أعمال', 'Business Interruption'], ['furniture', 'أثاث مكتبي', 'Office Furniture'],
             ['it', 'أجهزة كمبيوتر وسيرفر', 'Computers & Servers'], ['showroomCars', 'سيارات داخل المعرض', 'Cars inside the Showroom'],
             ['yardCars', 'سيارات بالمنطقة المحيطة بالمعرض', 'Cars around the Showroom'], ['spareParts', 'مخزن قطع غيار', 'Spare Parts Warehouse'],
             ['cash', 'نقدية بالخزينة', 'Cash in Safe'], ['raw', 'خامات', 'Raw Materials'], ['forklift', 'فورك ليفت', 'Forklifts'],
